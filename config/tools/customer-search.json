@@ -1,0 +1,11 @@
+{
+  "toolId": "CUSTOMER_SEARCH",
+  "name": "Search customer",
+  "description": "Find matching existing customer records.",
+  "providerType": "MOCK_API",
+  "permission": "CUSTOMER_READ",
+  "inputSchema": { "query": "string" },
+  "outputSchema": { "matches": "array" },
+  "confirmationRequired": false,
+  "timeoutMillis": 3000
+}

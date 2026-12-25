@@ -1,0 +1,14 @@
+{
+  "processId": "LOAN_APPLICATION",
+  "name": "Loan Application",
+  "workflowProvider": "MOCK",
+  "requiredFields": [
+    { "name": "applicantName", "label": "Applicant name", "type": "string", "required": true },
+    { "name": "loanAmount", "label": "Loan amount", "type": "number", "required": true },
+    { "name": "employmentStatus", "label": "Employment status", "type": "string", "required": true },
+    { "name": "monthlyIncome", "label": "Monthly income", "type": "number", "required": true }
+  ],
+  "requiredDocuments": ["IDENTITY_DOCUMENT", "INCOME_EVIDENCE"],
+  "capabilities": ["CREATE_APPLICATION", "UPDATE_APPLICATION", "SUBMIT_FOR_REVIEW"],
+  "humanReviewRequired": true
+}

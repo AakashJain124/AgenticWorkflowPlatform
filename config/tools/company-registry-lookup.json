@@ -1,0 +1,11 @@
+{
+  "toolId": "COMPANY_REGISTRY_LOOKUP",
+  "name": "Company registry lookup",
+  "description": "Look up a company by registration number.",
+  "providerType": "MOCK_API",
+  "permission": "COMPANY_READ",
+  "inputSchema": { "registrationNumber": "string" },
+  "outputSchema": { "found": "boolean", "company": "object", "registrationNumber": "string" },
+  "confirmationRequired": false,
+  "timeoutMillis": 3000
+}

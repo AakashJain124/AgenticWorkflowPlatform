@@ -1,0 +1,15 @@
+{
+  "processId": "CORPORATE_ONBOARDING",
+  "name": "Corporate Client Onboarding",
+  "workflowProvider": "MOCK",
+  "requiredFields": [
+    { "name": "companyName", "label": "Company name", "type": "string", "required": true },
+    { "name": "registrationNumber", "label": "Registration number", "type": "string", "required": true },
+    { "name": "registeredAddress", "label": "Registered address", "type": "string", "required": true },
+    { "name": "directors", "label": "Directors", "type": "string", "required": true },
+    { "name": "beneficialOwners", "label": "Beneficial owners", "type": "string", "required": true }
+  ],
+  "requiredDocuments": ["COMPANY_REGISTRATION", "OWNERSHIP_STRUCTURE"],
+  "capabilities": ["CREATE_APPLICATION", "UPDATE_APPLICATION", "SUBMIT_FOR_REVIEW"],
+  "humanReviewRequired": true
+}

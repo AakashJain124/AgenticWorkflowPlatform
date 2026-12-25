@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: awp
+      POSTGRES_USER: awp
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-awp}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U awp -d awp"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-awp-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-awp-local-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  backend:
+    build:
+      context: ../backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/awp
+      DATABASE_USERNAME: awp
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-awp}
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-awp-local}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-awp-local-secret}
+      AWP_DEMO_PASSWORD: ${AWP_DEMO_PASSWORD:-demo}
+      AWP_AGENT_MODE: ${AWP_AGENT_MODE:-demo}
+      AWP_TOOL_REST_ALLOWED_HOSTS: ${AWP_TOOL_REST_ALLOWED_HOSTS:-}
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ../frontend
+    environment:
+      VITE_API_BASE: ""
+      VITE_BACKEND_TARGET: http://backend:8080
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  postgres-data:
+  minio-data:
