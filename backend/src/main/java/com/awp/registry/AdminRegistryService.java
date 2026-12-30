@@ -1,5 +1,6 @@
 package com.awp.registry;
 
+import com.awp.connection.WorkflowConnectionRepository;
 import com.awp.tools.RestToolPolicy;
 import com.awp.workflow.WorkflowProviderRegistry;
 import org.springframework.http.HttpStatus;
@@ -22,13 +23,16 @@ public class AdminRegistryService {
     private final ToolDefinitionRepository tools;
     private final WorkflowProviderRegistry providers;
     private final RestToolPolicy restToolPolicy;
+    private final WorkflowConnectionRepository connections;
 
     public AdminRegistryService(ProcessDefinitionRepository processes, ToolDefinitionRepository tools,
-                                WorkflowProviderRegistry providers, RestToolPolicy restToolPolicy) {
+                                WorkflowProviderRegistry providers, RestToolPolicy restToolPolicy,
+                                WorkflowConnectionRepository connections) {
         this.processes = processes;
         this.tools = tools;
         this.providers = providers;
         this.restToolPolicy = restToolPolicy;
+        this.connections = connections;
     }
 
     @Transactional(readOnly = true)
@@ -64,6 +68,10 @@ public class AdminRegistryService {
         return toolView(tools.save(tool));
     }
 
+    public List<WorkflowProviderRegistry.ProviderInfo> listProviders() {
+        return providers.list();
+    }
+
     public Set<String> allowedRestHosts() {
         return restToolPolicy.allowedHosts();
     }
@@ -85,6 +93,14 @@ public class AdminRegistryService {
         Object humanReview = definition.get("humanReviewRequired");
         if (humanReview != null && !(humanReview instanceof Boolean))
             throw badRequest("humanReviewRequired must be a boolean");
+        validateConnection(definition.get("connectionId"), request.workflowProvider());
+    }
+
+    private void validateConnection(Object connectionId, String workflowProvider) {
+        if (connectionId == null) return;
+        if (!(connectionId instanceof String id) || connections.findById(id)
+                .filter(connection -> connection.getProviderType().equals(workflowProvider)).isEmpty())
+            throw badRequest("connectionId must name a saved " + workflowProvider + " connection");
     }
 
     private void validateFieldList(Object value, String fieldName) {

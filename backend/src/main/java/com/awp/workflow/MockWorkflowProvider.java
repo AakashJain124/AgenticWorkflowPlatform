@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 @Component
-@ProviderType("MOCK")
+@ProviderType(value = "MOCK", name = "Mock workflow", description = "Built in, for demos.", needsConnection = false)
 public class MockWorkflowProvider implements WorkflowProvider {
     private final MockWorkflowCaseRepository cases;
     private final WorkflowActionEventRepository events;

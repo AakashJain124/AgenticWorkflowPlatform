@@ -56,6 +56,8 @@ The development UI includes a demo identity switch. Identity is supplied by Spri
 
 Select the `admin` demo identity and open **Admin portal** to manage process requirements, capabilities, enabled tools, and tool definitions. REST tools support GET and POST requests only; configure their exact allowed hostnames with the server-side `AWP_TOOL_REST_ALLOWED_HOSTS` environment variable (comma-separated). The allowlist is empty by default. The portal displays it but cannot change it. REST requests do not forward credentials or follow redirects, and responses are limited to 1 MB with a bounded timeout.
 
+**Workflow connections** in the same portal record where a Pega or Camunda server lives and how to sign in to it, and test that it answers. Connections are stored in PostgreSQL without secrets: each one names an environment variable starting with `AWP_CONNECTION_`, whose value is set on the backend. With Docker Compose, put those variables in a git-ignored `.env.connections` file in the repository root, for example `AWP_CONNECTION_PEGA_LENDING_SECRET=...`, then recreate the backend container. The server host and any token URL host must be listed in `AWP_TOOL_REST_ALLOWED_HOSTS`. Linking a process to a connection stores the choice only; running cases still needs the provider implementation described below.
+
 ## Run tests and local development
 
 ```bash
@@ -100,7 +102,8 @@ SPRING_PROFILES_ACTIVE=demo,ai AWP_AGENT_MODE=ai OPENAI_API_KEY=ollama \
 
 ## Extend the platform
 
-- **Workflow provider:** implement `WorkflowProvider`, annotate with `@ProviderType("YOUR_ID")`, add controlled configuration and integration tests, then reference that ID in process metadata. The agent does not change. Camunda and Pega implementations in this repository are explicit unconfigured extension points.
+- **Workflow provider:** implement `WorkflowProvider`, annotate with `@ProviderType(value = "YOUR_ID", name = "Your system", ...)`, add controlled configuration and integration tests, then reference that ID in process metadata. The admin portal lists every annotated provider, so no screen changes are needed; set `ready = false` until it can run cases. The agent does not change. Camunda and Pega implementations in this repository are explicit unconfigured extension points.
+- **Provider type as JSON (design only):** `config/providers/*.json` describes a workflow system's calls and statuses. The admin portal's **Provider types** screen lists and edits these files and downloads the result; the backend does not read or run them yet.
 - **Tool:** use the admin portal for mock and allowlisted REST definitions. REST allowlists remain deployment-controlled; add a new provider implementation for additional integrations.
 - **Business process:** use the admin portal to configure field/document requirements, capabilities, and enabled tools. No process-specific agent code is needed.
 

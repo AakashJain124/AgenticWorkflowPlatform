@@ -1,19 +1,12 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { api } from './api'
+import Connections from './Connections'
+import { ConnectionRecord, ProviderRecord } from './connectionDraft'
+import ProcessBuilder from './ProcessBuilder'
+import ProviderTypes from './ProviderTypes'
+import { ProcessRecord } from './processDraft'
+import './admin.css'
 
-type ProcessRecord = {
-  processId: string
-  name: string
-  description: string
-  workflowProvider: string
-  requiredFields?: Array<{ name: string; label?: string; type: string }>
-  optionalFields?: Array<{ name: string; label?: string; type: string }>
-  requiredDocuments?: string[]
-  capabilities?: string[]
-  enabledTools?: string[]
-  humanReviewRequired?: boolean
-  [key: string]: unknown
-}
 type ToolRecord = {
   toolId: string
   name: string
@@ -29,29 +22,23 @@ type ToolRecord = {
 }
 
 const pretty = (value: unknown) => JSON.stringify(value ?? [], null, 2)
-const splitValues = (value: string) => value.split(',').map(item => item.trim()).filter(Boolean)
 const parseJson = (value: string, label: string) => {
   try { return JSON.parse(value) as unknown }
   catch { throw new Error(`${label} must be valid JSON.`) }
 }
 
 export default function AdminPortal({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<'processes' | 'tools'>('processes')
+  const [tab, setTab] = useState<'processes' | 'connections' | 'providers' | 'tools'>('processes')
   const [processes, setProcesses] = useState<ProcessRecord[]>([])
+  const [connections, setConnections] = useState<ConnectionRecord[]>([])
+  const [providers, setProviders] = useState<ProviderRecord[]>([])
   const [tools, setTools] = useState<ToolRecord[]>([])
   const [allowedHosts, setAllowedHosts] = useState<string[]>([])
   const [selectedProcess, setSelectedProcess] = useState('')
   const [selectedTool, setSelectedTool] = useState('')
-  const [processId, setProcessId] = useState('')
-  const [processName, setProcessName] = useState('')
-  const [processDescription, setProcessDescription] = useState('')
-  const [workflowProvider, setWorkflowProvider] = useState('MOCK')
-  const [requiredFields, setRequiredFields] = useState('[]')
-  const [optionalFields, setOptionalFields] = useState('[]')
-  const [requiredDocuments, setRequiredDocuments] = useState('')
-  const [capabilities, setCapabilities] = useState('')
-  const [enabledTools, setEnabledTools] = useState('')
-  const [humanReviewRequired, setHumanReviewRequired] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [dirty, setDirty] = useState(false)
   const [toolId, setToolId] = useState('')
   const [toolName, setToolName] = useState('')
   const [toolDescription, setToolDescription] = useState('')
@@ -68,65 +55,32 @@ export default function AdminPortal({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false)
 
   const refresh = async () => {
-    const [processItems, toolItems, hosts] = await Promise.all([
+    const [processItems, toolItems, hosts, connectionItems, providerItems] = await Promise.all([
       api<ProcessRecord[]>('/admin/processes'),
       api<ToolRecord[]>('/admin/tools'),
       api<string[]>('/admin/tool-hosts'),
+      api<ConnectionRecord[]>('/admin/connections'),
+      api<ProviderRecord[]>('/admin/providers'),
     ])
     setProcesses(processItems)
     setTools(toolItems)
     setAllowedHosts(hosts)
+    setConnections(connectionItems)
+    setProviders(providerItems)
   }
 
-  useEffect(() => { refresh().catch(e => setError(e.message)) }, [])
+  useEffect(() => { refresh().catch(e => setError(e.message)).finally(() => setLoading(false)) }, [])
 
-  const clearProcess = () => {
-    setSelectedProcess('')
-    setProcessId('')
-    setProcessName('')
-    setProcessDescription('')
-    setWorkflowProvider('MOCK')
-    setRequiredFields('[]')
-    setOptionalFields('[]')
-    setRequiredDocuments('')
-    setCapabilities('')
-    setEnabledTools('')
-    setHumanReviewRequired(false)
+  // Until one is picked, show the first process.
+  const current = creating ? null : processes.find(item => item.processId === selectedProcess) ?? processes[0] ?? null
+  const leave = (go: () => void) => {
+    if (dirty && !window.confirm('Discard your unsaved changes?')) return
+    setDirty(false); setNotice(''); go()
   }
-  const editProcess = (process: ProcessRecord) => {
-    setSelectedProcess(process.processId)
-    setProcessId(process.processId)
-    setProcessName(process.name)
-    setProcessDescription(process.description)
-    setWorkflowProvider(process.workflowProvider)
-    setRequiredFields(pretty(process.requiredFields))
-    setOptionalFields(pretty(process.optionalFields))
-    setRequiredDocuments((process.requiredDocuments ?? []).join(', '))
-    setCapabilities((process.capabilities ?? []).join(', '))
-    setEnabledTools((process.enabledTools ?? []).join(', '))
-    setHumanReviewRequired(process.humanReviewRequired ?? false)
-  }
-  const saveProcess = async (event: FormEvent) => {
-    event.preventDefault()
-    setError(''); setNotice(''); setBusy(true)
-    try {
-      const definition = {
-        requiredFields: parseJson(requiredFields, 'Required fields'),
-        optionalFields: parseJson(optionalFields, 'Optional fields'),
-        requiredDocuments: splitValues(requiredDocuments),
-        capabilities: splitValues(capabilities),
-        enabledTools: splitValues(enabledTools),
-        humanReviewRequired,
-      }
-      const body = JSON.stringify({ processId, name: processName, description: processDescription, workflowProvider, definition })
-      await api(`/admin/processes${selectedProcess ? `/${selectedProcess}` : ''}`, {
-        method: selectedProcess ? 'PUT' : 'POST', body,
-      })
-      await refresh()
-      setSelectedProcess(processId)
-      setNotice('Process saved.')
-    } catch (e) { setError((e as Error).message) }
-    finally { setBusy(false) }
+  const openProcess = (id: string) => leave(() => { setTab('processes'); setCreating(false); setSelectedProcess(id) })
+  const processSaved = async (id: string) => {
+    await refresh()
+    setCreating(false); setSelectedProcess(id); setNotice('Process saved.')
   }
   const clearTool = () => {
     setSelectedTool('')
@@ -182,58 +136,51 @@ export default function AdminPortal({ onBack }: { onBack: () => void }) {
     finally { setBusy(false) }
   }
 
-  return <div className="admin-shell">
-    <header className="admin-header">
-      <div><span className="eyebrow">AWP CONFIGURATION</span><h1>Admin portal</h1></div>
-      <button className="secondary" onClick={onBack}>← Back to workspace</button>
-    </header>
-    {error && <div className="alert error" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
-    {notice && <div className="alert success">{notice}<button onClick={() => setNotice('')}>×</button></div>}
-    <nav className="admin-tabs" aria-label="Admin sections">
-      <button className={tab === 'processes' ? 'active' : ''} onClick={() => setTab('processes')}>Processes & capabilities</button>
-      <button className={tab === 'tools' ? 'active' : ''} onClick={() => setTab('tools')}>Tools</button>
-    </nav>
-    {tab === 'processes' ? <div className="admin-layout">
-      <section className="admin-card">
-        <div className="admin-card-heading"><div><h2>Process registry</h2><p>Configure required fields, capabilities and enabled tools.</p></div>
-          <button className="primary" onClick={clearProcess}>＋ New process</button></div>
-        <div className="admin-record-list">
-          {processes.map(item => <button key={item.processId} className={selectedProcess === item.processId ? 'selected' : ''}
-            onClick={() => editProcess(item)}><b>{item.name}</b><small>{item.processId}</small></button>)}
+  return <div className="ap-shell">
+    <aside className="ap-side">
+      <div className="ap-brand"><span aria-hidden="true">A</span><div><h2>Admin portal</h2><small>Agentic Workflow Platform</small></div></div>
+      <nav aria-label="Admin sections">
+        <button className="ap-nav" aria-current={tab === 'processes' ? 'page' : undefined}
+          onClick={() => { if (tab !== 'processes') leave(() => setTab('processes')) }}>Business processes</button>
+        {tab === 'processes' && <div className="ap-subnav">
+          {processes.map(item => <button key={item.processId} aria-current={current?.processId === item.processId ? 'true' : undefined}
+            onClick={() => { if (current?.processId !== item.processId) openProcess(item.processId) }}>{item.name}</button>)}
+          <button aria-current={creating ? 'true' : undefined} onClick={() => { if (!creating) leave(() => setCreating(true)) }}>＋ New process</button>
+        </div>}
+        <button className="ap-nav" aria-current={tab === 'connections' ? 'page' : undefined}
+          onClick={() => { if (tab !== 'connections') leave(() => setTab('connections')) }}>Workflow connections</button>
+        <button className="ap-nav" aria-current={tab === 'providers' ? 'page' : undefined}
+          onClick={() => { if (tab !== 'providers') leave(() => setTab('providers')) }}>Provider types</button>
+        <button className="ap-nav" aria-current={tab === 'tools' ? 'page' : undefined}
+          onClick={() => { if (tab !== 'tools') leave(() => setTab('tools')) }}>Lookup tools</button>
+      </nav>
+      <button className="ap-nav ap-back" onClick={() => leave(onBack)}>← Back to workspace</button>
+    </aside>
+    <main className="ap-main">
+    {error && <div className="ap-alert" role="alert"><p>{error}</p><button className="ap-icon" aria-label="Dismiss" onClick={() => setError('')}>×</button></div>}
+    {notice && <div className="ap-alert ap-success" role="status"><p>{notice}</p><button className="ap-icon" aria-label="Dismiss" onClick={() => setNotice('')}>×</button></div>}
+    {tab !== 'tools' ? loading ? <div className="ap-page" role="status" aria-label="Loading">
+      <div className="ap-shimmer" style={{ width: '40%', height: 36 }} /><div className="ap-shimmer" style={{ height: 180 }} /><div className="ap-shimmer" style={{ height: 320 }} />
+    </div> : tab === 'connections' ? <Connections connections={connections} providers={providers} processes={processes} allowedHosts={allowedHosts}
+      onChanged={refresh} onDirtyChange={setDirty} leave={leave} />
+    : tab === 'providers' ? <ProviderTypes providers={providers} connections={connections} onDirtyChange={setDirty} leave={leave} />
+    : <ProcessBuilder key={current?.processId ?? 'new'} process={current} existingIds={processes.map(item => item.processId)}
+      tools={tools} connections={connections} providers={providers} onSaved={processSaved} onDirtyChange={setDirty} />
+    : <div className="ap-page"><header className="ap-head"><div><h1>Lookup tools</h1><p>Services the assistant can call while preparing an application.</p></div>
+      <button className="ap-button ap-primary" onClick={clearTool}>＋ New tool</button></header>
+    <div className="ap-tools">
+      <section className="ap-card">
+        <h2>Registered tools</h2>
+        <div className="ap-records">
+          {tools.map(item => <button key={item.toolId} aria-pressed={selectedTool === item.toolId}
+            onClick={() => editTool(item)}><b>{item.name}</b><small className="ap-mono">{item.toolId}</small><small>{item.providerType}</small></button>)}
         </div>
-      </section>
-      <form className="admin-card admin-form" onSubmit={saveProcess}>
-        <h2>{selectedProcess ? 'Edit process' : 'Create process'}</h2>
-        <label>Process ID<input required pattern="[A-Z][A-Z0-9_]{1,119}" value={processId} disabled={!!selectedProcess}
-          onChange={e => setProcessId(e.target.value)} placeholder="CORPORATE_ONBOARDING" /></label>
-        <label>Name<input required value={processName} onChange={e => setProcessName(e.target.value)} /></label>
-        <label>Description<textarea required value={processDescription} onChange={e => setProcessDescription(e.target.value)} /></label>
-        <label>Workflow provider<input required value={workflowProvider} onChange={e => setWorkflowProvider(e.target.value)} /></label>
-        <div className="admin-two-col">
-          <label>Required fields (JSON)<textarea className="json-input" value={requiredFields} onChange={e => setRequiredFields(e.target.value)} /></label>
-          <label>Optional fields (JSON)<textarea className="json-input" value={optionalFields} onChange={e => setOptionalFields(e.target.value)} /></label>
-        </div>
-        <label>Required documents (comma-separated)<input value={requiredDocuments} onChange={e => setRequiredDocuments(e.target.value)} /></label>
-        <label>Capabilities (comma-separated)<input value={capabilities} onChange={e => setCapabilities(e.target.value)} /></label>
-        <label>Enabled tool IDs (comma-separated)<input value={enabledTools} onChange={e => setEnabledTools(e.target.value)} /></label>
-        <label className="admin-checkbox"><input type="checkbox" checked={humanReviewRequired}
-          onChange={e => setHumanReviewRequired(e.target.checked)} /> Human review is required</label>
-        <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save process'}</button>
-      </form>
-    </div> : <div className="admin-layout">
-      <section className="admin-card">
-        <div className="admin-card-heading"><div><h2>Tool registry</h2><p>Registered tools available to process capabilities.</p></div>
-          <button className="primary" onClick={clearTool}>＋ New tool</button></div>
-        <div className="admin-record-list">
-          {tools.map(item => <button key={item.toolId} className={selectedTool === item.toolId ? 'selected' : ''}
-            onClick={() => editTool(item)}><b>{item.name}</b><small>{item.toolId} · {item.providerType}</small></button>)}
-        </div>
-        <div className="allowlist-info"><b>REST host allowlist</b>
+        <div className="ap-hosts"><b>Approved REST hosts</b>
           <p>{allowedHosts.length ? allowedHosts.join(', ') : 'No REST hosts are currently allowed.'}</p>
-          <small>Controlled by the server environment variable AWP_TOOL_REST_ALLOWED_HOSTS. This portal cannot add hosts.</small>
+          <small>Set on the server with AWP_TOOL_REST_ALLOWED_HOSTS. This portal cannot add hosts.</small>
         </div>
       </section>
-      <form className="admin-card admin-form" onSubmit={saveTool}>
+      <form className="ap-card ap-tool-form" onSubmit={saveTool}>
         <h2>{selectedTool ? 'Edit tool' : 'Create tool'}</h2>
         <label>Tool ID<input required pattern="[A-Z][A-Z0-9_]{1,119}" value={toolId} disabled={!!selectedTool}
           onChange={e => setToolId(e.target.value)} placeholder="CUSTOMER_LOOKUP" /></label>
@@ -249,16 +196,17 @@ export default function AdminPortal({ onBack }: { onBack: () => void }) {
           <label>HTTP method<select value={method} onChange={e => setMethod(e.target.value)}>
             <option>GET</option><option>POST</option></select></label>
         </>}
-        <div className="admin-two-col">
-          <label>Input schema (JSON)<textarea className="json-input" value={inputSchema} onChange={e => setInputSchema(e.target.value)} /></label>
-          <label>Output schema (JSON)<textarea className="json-input" value={outputSchema} onChange={e => setOutputSchema(e.target.value)} /></label>
+        <div className="ap-pair">
+          <label>Input schema (JSON)<textarea className="ap-mono ap-tall" value={inputSchema} onChange={e => setInputSchema(e.target.value)} /></label>
+          <label>Output schema (JSON)<textarea className="ap-mono ap-tall" value={outputSchema} onChange={e => setOutputSchema(e.target.value)} /></label>
         </div>
         <label>Timeout (100–30000 ms)<input type="number" min="100" max="30000" value={timeoutMillis}
           onChange={e => setTimeoutMillis(e.target.value)} /></label>
-        <label className="admin-checkbox"><input type="checkbox" checked={confirmationRequired}
+        <label className="ap-check"><input type="checkbox" checked={confirmationRequired}
           onChange={e => setConfirmationRequired(e.target.checked)} /> Require explicit human confirmation</label>
-        <button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save tool'}</button>
+        <button className="ap-button ap-primary ap-start" disabled={busy}>{busy ? 'Saving…' : 'Save tool'}</button>
       </form>
-    </div>}
+    </div></div>}
+    </main>
   </div>
 }

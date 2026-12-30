@@ -1,5 +1,6 @@
 package com.awp.registry;
 
+import com.awp.workflow.WorkflowProviderRegistry;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -57,6 +58,12 @@ public class AdminRegistryController {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.BAD_REQUEST, "Tool ID cannot be changed");
         return registry.saveTool(request.toServiceRequest());
+    }
+
+    /** Workflow systems that have a connector in the code. Adding one is a code change, not a setting. */
+    @GetMapping("/providers")
+    public List<WorkflowProviderRegistry.ProviderInfo> providers() {
+        return registry.listProviders();
     }
 
     @GetMapping("/tool-hosts")

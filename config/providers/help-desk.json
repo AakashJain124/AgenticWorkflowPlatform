@@ -1,0 +1,222 @@
+{
+  "providerId": "HELP_DESK",
+  "name": "Help Desk",
+  "configuration": {
+    "description": "Sample internal request system with a REST API",
+    "testPath": "/api/ping",
+    "createCase": {
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cases",
+          "headers": {
+            "Idempotency-Key": "{{application.id}}"
+          },
+          "body": {
+            "type": "{{process.caseType}}",
+            "title": "{{process.name}}",
+            "data": "{{application.fields}}"
+          },
+          "read": {
+            "caseId": "/result/id",
+            "status": "/result/state"
+          }
+        }
+      ]
+    },
+    "getCase": {
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cases/{{case.id}}",
+          "read": {
+            "status": "/result/state",
+            "fields": "/result/data"
+          }
+        }
+      ]
+    },
+    "updateCase": {
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cases/{{case.id}}",
+          "read": {
+            "version": "header:ETag"
+          }
+        },
+        {
+          "method": "PATCH",
+          "path": "/api/cases/{{case.id}}",
+          "headers": {
+            "If-Match": "{{steps.version}}"
+          },
+          "body": {
+            "data": "{{application.fields}}"
+          },
+          "read": {
+            "status": "/result/state"
+          }
+        }
+      ]
+    },
+    "actions": [
+      {
+        "action": "SUBMIT_FOR_REVIEW",
+        "label": "Submit for review",
+        "from": [
+          "DRAFT",
+          "DATA_COLLECTION"
+        ],
+        "reviewersOnly": false,
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/api/cases/{{case.id}}/submit",
+            "read": {
+              "status": "/result/state"
+            }
+          }
+        ]
+      },
+      {
+        "action": "START_REVIEW",
+        "label": "Start review",
+        "from": [
+          "READY_FOR_REVIEW"
+        ],
+        "reviewersOnly": true,
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/api/cases/{{case.id}}/assign",
+            "body": {
+              "assignee": "{{user.name}}"
+            },
+            "read": {
+              "status": "/result/state"
+            }
+          }
+        ]
+      },
+      {
+        "action": "APPROVE",
+        "label": "Approve",
+        "from": [
+          "UNDER_REVIEW"
+        ],
+        "reviewersOnly": true,
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/api/cases/{{case.id}}",
+            "read": {
+              "version": "header:ETag"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cases/{{case.id}}/decision",
+            "headers": {
+              "If-Match": "{{steps.version}}"
+            },
+            "body": {
+              "decision": "approved",
+              "decidedBy": "{{user.name}}"
+            },
+            "read": {
+              "status": "/result/state"
+            }
+          }
+        ]
+      },
+      {
+        "action": "REJECT",
+        "label": "Reject",
+        "from": [
+          "UNDER_REVIEW"
+        ],
+        "reviewersOnly": true,
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/api/cases/{{case.id}}",
+            "read": {
+              "version": "header:ETag"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cases/{{case.id}}/decision",
+            "headers": {
+              "If-Match": "{{steps.version}}"
+            },
+            "body": {
+              "decision": "rejected",
+              "decidedBy": "{{user.name}}"
+            },
+            "read": {
+              "status": "/result/state"
+            }
+          }
+        ]
+      },
+      {
+        "action": "REQUEST_INFORMATION",
+        "label": "Request more information",
+        "from": [
+          "UNDER_REVIEW"
+        ],
+        "reviewersOnly": true,
+        "steps": [
+          {
+            "method": "GET",
+            "path": "/api/cases/{{case.id}}",
+            "read": {
+              "version": "header:ETag"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/api/cases/{{case.id}}/decision",
+            "headers": {
+              "If-Match": "{{steps.version}}"
+            },
+            "body": {
+              "decision": "more-info",
+              "decidedBy": "{{user.name}}"
+            },
+            "read": {
+              "status": "/result/state"
+            }
+          }
+        ]
+      },
+      {
+        "action": "RESUBMIT",
+        "label": "Resubmit for review",
+        "from": [
+          "MORE_INFORMATION_REQUIRED"
+        ],
+        "reviewersOnly": false,
+        "steps": [
+          {
+            "method": "POST",
+            "path": "/api/cases/{{case.id}}/submit",
+            "read": {
+              "status": "/result/state"
+            }
+          }
+        ]
+      }
+    ],
+    "statuses": {
+      "new": "DRAFT",
+      "queued": "READY_FOR_REVIEW",
+      "active": "UNDER_REVIEW",
+      "waiting": "MORE_INFORMATION_REQUIRED",
+      "done": "APPROVED",
+      "declined": "REJECTED"
+    }
+  }
+}

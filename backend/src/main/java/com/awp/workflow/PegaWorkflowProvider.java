@@ -6,7 +6,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @Component
-@ProviderType("PEGA")
+@ProviderType(value = "PEGA", name = "Pega", description = "Pega Infinity, through its DX API.",
+        exampleUrl = "https://pega-dev.example.com/prweb", testPath = "/api/application/v2/casetypes", ready = false)
 public class PegaWorkflowProvider implements WorkflowProvider {
     private ResponseStatusException unconfigured() {
         return new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,

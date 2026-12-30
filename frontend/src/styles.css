@@ -180,45 +180,12 @@ h1, h2, h3, p { margin-top: 0; }
 .trace-event summary { color: #536b98; font-size: 8px; cursor: pointer; }
 .trace-event pre { max-height: 190px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f8fb; padding: 7px; border-radius: 5px; color: #475467; font-size: 8px; }
 .muted { color: #8a95a5; }
-.admin-shell { min-height: 100vh; background: #f4f6f9; padding: 24px; }
-.admin-header { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto 18px; }
-.admin-header h1 { margin: 4px 0 0; color: #243449; font: 700 21px Manrope, sans-serif; }
-.admin-header button { font-size: 10px; }
-.admin-shell > .alert { max-width: 1200px; margin: 8px auto; }
-.admin-tabs { display: flex; gap: 6px; max-width: 1200px; margin: 0 auto 14px; border-bottom: 1px solid var(--line); }
-.admin-tabs button { border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; background: transparent; color: #7b8798; font-size: 11px; }
-.admin-tabs button.active { border-color: var(--blue); color: #315fc3; font-weight: 700; }
-.admin-layout { display: grid; grid-template-columns: minmax(220px, .7fr) minmax(420px, 1.5fr); gap: 14px; max-width: 1200px; margin: 0 auto; align-items: start; }
-.admin-card { min-width: 0; padding: 17px; border: 1px solid #e5e9f0; border-radius: 10px; background: white; box-shadow: 0 3px 12px #172b4d08; }
-.admin-card h2 { color: #344054; font: 700 13px Manrope, sans-serif; margin: 0 0 6px; }
-.admin-card-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
-.admin-card-heading p { color: #8a95a5; font-size: 9px; line-height: 1.5; margin: 0 0 12px; }
-.admin-card-heading .primary { flex: 0 0 auto; padding: 8px 10px; font-size: 9px; }
-.admin-record-list { display: grid; gap: 5px; max-height: 55vh; overflow: auto; }
-.admin-record-list button { display: grid; gap: 4px; border: 1px solid transparent; border-radius: 6px; padding: 9px; background: #f8f9fb; color: #526071; text-align: left; }
-.admin-record-list button.selected { border-color: #bbcae9; background: #f2f5fc; }
-.admin-record-list b { font-size: 10px; }
-.admin-record-list small { color: #909bab; font-size: 8px; }
-.admin-form { display: grid; gap: 11px; }
-.admin-form h2 { margin-bottom: 2px; }
-.admin-form > label, .admin-two-col > label { display: grid; gap: 5px; color: #647186; font-size: 9px; font-weight: 600; }
-.admin-form input:not([type=checkbox]), .admin-form select, .admin-form textarea { width: 100%; min-width: 0; border: 1px solid #dfe4eb; border-radius: 6px; padding: 8px; background: white; color: #344054; font-size: 10px; outline: none; }
-.admin-form textarea { min-height: 58px; resize: vertical; }
-.admin-form textarea.json-input { min-height: 125px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; }
-.admin-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.admin-checkbox { display: flex !important; align-items: center; grid-template-columns: auto 1fr; font-weight: 500 !important; }
-.admin-checkbox input { margin: 0; }
-.admin-form > .primary { justify-self: start; min-width: 120px; }
-.allowlist-info { margin-top: 16px; padding: 10px; border: 1px solid #e9edf3; border-radius: 6px; background: #f8f9fb; color: #58677d; font-size: 9px; overflow-wrap: anywhere; }
-.allowlist-info p { margin: 6px 0; color: #354c6d; }
-.allowlist-info small { color: #8a95a5; line-height: 1.5; }
 
 @media (max-width: 1100px) {
   .app-shell { grid-template-columns: 220px minmax(360px, 1fr); }
   .details-panel { grid-column: 2; min-height: auto; border-top: 1px solid var(--line); border-left: 0; }
   .details-scroll { max-height: none; }
   .sidebar { grid-row: 1 / span 2; }
-  .admin-layout { grid-template-columns: minmax(200px, .75fr) minmax(360px, 1.5fr); }
 }
 @media (max-width: 680px) {
   body { min-width: 360px; }
@@ -237,8 +204,4 @@ h1, h2, h3, p { margin-top: 0; }
   .messages { padding: 22px 17px; }
   .composer-wrap { width: calc(100% - 28px); }
   .details-panel { border-top: 1px solid var(--line); }
-  .admin-shell { padding: 14px; }
-  .admin-layout { grid-template-columns: 1fr; }
-  .admin-two-col { grid-template-columns: 1fr; }
-  .admin-header h1 { font-size: 18px; }
 }

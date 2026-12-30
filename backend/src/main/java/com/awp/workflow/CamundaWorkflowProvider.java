@@ -6,7 +6,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @Component
-@ProviderType("CAMUNDA")
+@ProviderType(value = "CAMUNDA", name = "Camunda", description = "Camunda 8, through its REST API.",
+        exampleUrl = "https://camunda-dev.example.com", testPath = "/v2/topology", ready = false)
 public class CamundaWorkflowProvider implements WorkflowProvider {
     private ResponseStatusException unconfigured() {
         return new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,

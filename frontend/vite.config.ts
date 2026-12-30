@@ -7,6 +7,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      // The admin portal reads provider type files kept beside the other shared config.
+      fs: { allow: ['.', '../config/providers'] },
       proxy: {
         '/api': backendTarget,
         '/mock': backendTarget,

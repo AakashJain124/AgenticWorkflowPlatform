@@ -30,6 +30,10 @@ services:
   backend:
     build:
       context: ../backend
+    # Optional, git-ignored file holding AWP_CONNECTION_* secrets for workflow connections.
+    env_file:
+      - path: ../.env.connections
+        required: false
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/awp
       DATABASE_USERNAME: awp
@@ -55,6 +59,8 @@ services:
     environment:
       VITE_API_BASE: ""
       VITE_BACKEND_TARGET: http://backend:8080
+    volumes:
+      - ../config/providers:/config/providers:ro
     ports:
       - "5173:5173"
     depends_on:
